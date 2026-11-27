@@ -33,6 +33,8 @@ uv pip install -r requirements_sLLM.txt --index-strategy unsafe-best-match
 
 `--index-strategy unsafe-best-match` is required on both compile and install: inside a requirements file `--extra-index-url https://pypi.org/simple` outranks the `--index-url` PyTorch index, so without it torch is pulled from PyPI's default wheel instead of the pinned `cu130` build, and `torch==2.14.0+cu130` in a lock file fails to resolve outright.
 
+The same index priority means a package published at the same version on both PyPI and the PyTorch index resolves to the PyPI wheel. When the PyTorch-index build is required, pin it by direct URL with its hash instead of `name==version`, as `xformers` is: `xformers @ https://download.pytorch.org/whl/cu130/xformers-0.0.35-py39-none-manylinux_2_28_x86_64.whl#sha256=...`. The PyPI 0.0.35 wheel is a cu128 build; only the cu130 wheel loads its C extension under torch 2.14.0+cu130. `release.sh` checks `name @ URL` pins against the lock just like `==` pins.
+
 ## Install State Contract
 
 `/workspace/lab/.notolab-env` is a contract, not a log. It is written only when a setup script runs to completion, and only as its last action; otherwise the EXIT trap writes `STATUS=failed` with `FAILED_STEP` (`0` is valid — the run died before step 1). The `STATUS` and `COURSE` key names and their values (`ok` / `failed`) are parsed outside this repository, so adding optional keys is safe, but renaming them or writing the file any earlier is not. Optional keys are per-course (`LLAMACPP`, `OLLAMA`); a missing key means the course has no such step, not a failure.

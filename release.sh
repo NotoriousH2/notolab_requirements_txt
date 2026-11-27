@@ -90,6 +90,13 @@ check_pins() {
     # PEP 503 정규화: 대소문자 통일, - _ . 연속을 하나의 - 로 (discord.py -> discord-py)
     function norm(s) { gsub(/[-_.]+/, "-", s); return tolower(s) }
     NR==FNR {
+        # URL로 고정한 패키지: "이름 @ URL" (xformers를 PyTorch 인덱스 휠로 고정할 때)
+        if ($0 ~ /^[A-Za-z0-9._-]+ @ /) {
+            n = $0; sub(/ @ .*$/, "", n)
+            u = $0; sub(/^[^@]* @ /, "", u); sub(/[[:space:]].*$/, "", u)
+            have[norm(n)] = "@" u
+            next
+        }
         line = $0; sub(/[[:space:]].*$/, "", line)
         if (line ~ /^[A-Za-z0-9._-]+==/) {
             n = line; sub(/==.*/, "", n)
@@ -100,17 +107,26 @@ check_pins() {
     }
     {
         line = $0
-        sub(/#.*$/, "", line)
+        # 주석은 줄 처음이나 공백 뒤의 # 만. URL 안의 #sha256= 은 지우지 않는다.
+        sub(/(^|[[:space:]])#.*$/, "", line)
         sub(/^[[:space:]]+/, "", line); sub(/[[:space:]]+$/, "", line)
         if (line == "" || line ~ /^-/) next
 
         name = line
+        sub(/[[:space:]]*@.*$/, "", name)
         sub(/;.*$/, "", name); sub(/\[.*$/, "", name); sub(/[=<>!~].*$/, "", name)
         sub(/[[:space:]]+$/, "", name)
         k = norm(name)
 
         if (!(k in have)) { printf "    누락: %s (lock에 없음 — lock을 다시 뽑으세요)\n", name; bad++; next }
 
+        if (line ~ / @ /) {
+            u = line; sub(/^[^@]* @[[:space:]]*/, "", u); sub(/[[:space:]]*;.*$/, "", u)
+            if (have[k] != "@" u) {
+                printf "    불일치: %s manifest=%s lock=%s\n", name, u, have[k]; bad++
+            }
+            next
+        }
         if (line ~ /==/) {
             v = line; sub(/^[^=]*==/, "", v)
             sub(/[;,].*$/, "", v); sub(/[[:space:]].*$/, "", v)
