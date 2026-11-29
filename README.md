@@ -1,6 +1,6 @@
 # NotoLab Requirements
 
-Last Updated : 2026-08-31
+Last Updated : 2026-11-29
 
 NotoLab 강의 수강생을 위한 실습 환경 설치 파일 모음입니다.
 NotoLab 컨테이너에서 스크립트 한 줄로 과정에 맞는 Python 환경을 구성합니다.
@@ -45,6 +45,7 @@ bash setup_sllm.sh
 ## 설치 후
 
 가상환경 `/tmp/.venv`가 `~/.bashrc`에서 자동으로 활성화됩니다.
+설치한 패키지 목록은 `/workspace/lab/requirements.txt`에 있습니다.
 Jupyter에서는 커널 `NotoLab`을 선택합니다.
 
 ```bash
@@ -64,13 +65,13 @@ setup을 다시 실행해도 이미 설치가 끝난 환경은 그대로 두므�
 설치가 끝나면 `/workspace/lab/.notolab-env`에 결과가 기록됩니다.
 
 ```
-NOTOLAB_REF=2026-09
+NOTOLAB_REF=2026-11.2
 COURSE=sLLM
 STATUS=ok
 INSTALL_SOURCE=lock
 LLAMACPP=ok
 OLLAMA=ok
-INSTALLED_AT=2026-08-30T12:14:19+09:00
+INSTALLED_AT=2026-11-14T21:30:00+09:00
 ```
 
 | INSTALL_SOURCE | 의미 |
@@ -91,7 +92,7 @@ INSTALLED_AT=2026-08-30T12:14:19+09:00
 | `NOTOLAB_FORCE` | `0` | `1`이면 이미 설치가 끝난 환경이어도 처음부터 다시 설치합니다. |
 
 ```bash
-NOTOLAB_REF=2026-09 bash setup_sllm.sh
+NOTOLAB_REF=2026-11.2 bash setup_sllm.sh
 NOTOLAB_LOCK=0 bash setup_sllm.sh
 NOTOLAB_FORCE=1 bash setup_sllm.sh
 ```
@@ -124,26 +125,12 @@ PyPI에서 패키지가 내려가거나 컨테이너 이미지의 드라이버�
 vllm serve <model_name>
 ```
 
-다른 버전으로 서빙할 때는 가상환경에 설치하지 말고 `uvx`로 실행합니다.
-
-vLLM 0.19.1:
+다른 버전으로 서빙할 때는 가상환경에 설치하지 말고 `uvx`로 따로 실행합니다.
 
 ```bash
-uvx --python 3.12 --from vllm==0.19.1 vllm serve ./outputs/models/Qwen3.5-9B \
+uvx --python 3.12 --from vllm==<버전> vllm serve <model_name> \
   --max-model-len 16384 \
-  --gpu-memory-utilization 0.5 \
-  --reasoning-parser qwen3 \
-  --language-model-only \
-  --speculative-config '{"method":"mtp","num_speculative_tokens":2}'
-```
-
-vLLM 0.17.1 (`fastapi==0.115.12` 함께 설치):
-
-```bash
-uvx --python 3.12 --from vllm==0.17.1 --with fastapi==0.115.12 vllm serve ./Qwen3-30B-A3B-Instruct-2507-AWQ-4bit \
-  --dtype auto \
-  --gpu_memory_utilization 0.5 \
-  --max_model_len 16384
+  --gpu-memory-utilization 0.5
 ```
 
 ## llama.cpp

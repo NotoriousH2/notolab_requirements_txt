@@ -18,7 +18,7 @@
 #
 # 전제: locks/ 디렉터리에 GPU 컨테이너에서 **검증을 마친** lock 4개가 있어야 한다.
 #       여기서 lock을 새로 만들지 않는다. 검증하지 않은 lock을 배포하면
-#       버전 고정의 의미가 사라지기 때문이다. 만드는 방법은 TODO.md 참고.
+#       버전 고정의 의미가 사라지기 때문이다. 만드는 방법은 AGENTS.md의 Producing Locks 참고.
 #
 # 만들어지는 것
 #   - 태그 <버전> (현재 origin/main 커밋)
@@ -167,7 +167,7 @@ for v in $VARIANTS; do
         agent) manifest="requirements_agent.txt" ;;
     esac
     if [ ! -f "$lock" ]; then
-        echo "  없음: $lock — GPU 컨테이너에서 만들어 가져오세요 (TODO.md 참고)" >&2
+        echo "  없음: $lock — GPU 컨테이너에서 만들어 가져오세요 (AGENTS.md의 Producing Locks 참고)" >&2
         FAIL=1
         continue
     fi

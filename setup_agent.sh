@@ -132,8 +132,6 @@ ln -sfn /tmp/.venv .venv
 source /tmp/.venv/bin/activate
 
 step 6 "requirements 파일 다운로드 및 패키지 설치 (버전: $NOTOLAB_REF)"
-# 실습 레포도 requirements.txt를 쓰므로 같은 이름으로 받아 덮어쓴다. 과정별 이름(requirements_agent.txt)으로
-# 받으면 실습 자료의 requirements.txt와 두 벌이 남아, 어느 쪽이 실제 환경인지 헷갈린다.
 rm -f requirements_agent.txt   # 이전 버전 스크립트가 남긴 파일
 wget -qO requirements.txt \
 "https://raw.githubusercontent.com/NotoriousH2/notolab_requirements_txt/$NOTOLAB_REF/requirements_agent.txt"

@@ -9,7 +9,7 @@ This repository maintains Python dependency manifests and NotoLab setup scripts.
 - `requirements_sLLM.txt`: small-LLM environment, using the PyTorch CUDA 13.0 index and including pinned `trl` and `transformers`.
 - `requirements_agent.txt`: agent course environment (MCP, Slack, tracing/observability, browser tooling).
 - llama.cpp binaries are not stored in this repository. `setup_peft.sh`, `setup_sllm.sh`, and `setup_agent.sh` download `llama-cpp-v0.9.0-sm86-linux-x64.tar.gz` (prebuilt for Compute Capability 8.6, which also runs on 8.9; built with `GGML_NATIVE=OFF` + `GGML_CPU_ALL_VARIANTS`, so the CPU backend matching the host is picked at runtime and CPUs without AVX-512 work) from the `llama-cpp-v0.9.0-sm86` GitHub release at install time. Publish a new build with `gh release create <tag> <file>` rather than committing the archive.
-- `release.sh`: instructor-side release tool. `NOTOLAB_NOTES="<one change per line>" bash release.sh <version>` (patch notes are required for non-`--pre` releases) tags the current `origin/main`, bakes that tag into `NOTOLAB_REF` in copies of the four setup scripts, and publishes them plus the four manifests and the four lock files as GitHub release assets. It does **not** generate locks: it consumes validated ones from `locks/` (gitignored) and refuses to publish if a manifest's `==` pins are missing from the matching lock, or if an asset failed to upload. Locks are produced and installation-tested in a GPU container first — see `TODO.md`.
+- `release.sh`: instructor-side release tool. `NOTOLAB_NOTES="<one change per line>" bash release.sh <version>` (patch notes are required for non-`--pre` releases) tags the current `origin/main`, bakes that tag into `NOTOLAB_REF` in copies of the four setup scripts, and publishes them plus the four manifests and the four lock files as GitHub release assets. It does **not** generate locks: it consumes validated ones from `locks/` (gitignored) and refuses to publish if a manifest's `==` pins are missing from the matching lock, or if an asset failed to upload. Locks are produced and installation-tested in a GPU container first — see Producing Locks below.
 - `setup_adv.sh`, `setup_peft.sh`, `setup_sllm.sh`, `setup_agent.sh`: Linux/NotoLab bootstrap scripts that create `/workspace/lab`, install `uv`, build `/tmp/.venv`, install dependencies, register the `NotoLab` Jupyter kernel, and write runtime guidance. Each script downloads its matching `requirements_*.txt` from the ref in its `NOTOLAB_REF` variable (default `main`) at install time, so manifest edits take effect only after they are pushed to `main`. `setup_adv.sh` installs neither Ollama nor llama.cpp (8 steps); `setup_peft.sh` / `setup_sllm.sh` install both (10 steps); `setup_agent.sh` installs Ollama and llama.cpp (10 steps).
 
 ## Build, Test, and Development Commands
@@ -34,6 +34,19 @@ uv pip install -r requirements_sLLM.txt --index-strategy unsafe-best-match
 `--index-strategy unsafe-best-match` is required on both compile and install: inside a requirements file `--extra-index-url https://pypi.org/simple` outranks the `--index-url` PyTorch index, so without it torch is pulled from PyPI's default wheel instead of the pinned `cu130` build, and `torch==2.14.0+cu130` in a lock file fails to resolve outright.
 
 The same index priority means a package published at the same version on both PyPI and the PyTorch index resolves to the PyPI wheel. When the PyTorch-index build is required, pin it by direct URL with its hash instead of `name==version`, as `xformers` is: `xformers @ https://download.pytorch.org/whl/cu130/xformers-0.0.35-py39-none-manylinux_2_28_x86_64.whl#sha256=...`. The PyPI 0.0.35 wheel is a cu128 build; only the cu130 wheel loads its C extension under torch 2.14.0+cu130. `release.sh` checks `name @ URL` pins against the lock just like `==` pins.
+
+## Producing Locks
+
+Locks are made on a GPU NotoLab pod (A40 is the reference), never on a laptop, because the resolve and the install test must see the same CUDA driver students get:
+
+```bash
+uv venv /tmp/locktest && source /tmp/locktest/bin/activate
+uv pip compile requirements_sLLM.txt --index-strategy unsafe-best-match --emit-index-url -o requirements-lock-sLLM.txt
+uv pip install -r requirements-lock-sLLM.txt --index-strategy unsafe-best-match
+python -c "import torch; assert torch.cuda.is_available(); print(torch.__version__)"
+```
+
+Smoke-test at least a CUDA matmul, bitsandbytes 4-bit load, and a short TRL SFT+LoRA run, then copy the lock into `locks/`. Use a throwaway venv so the pod's `/tmp/.venv` is not touched.
 
 ## Install State Contract
 
