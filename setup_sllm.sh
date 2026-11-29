@@ -244,6 +244,14 @@ vllm serve <model_name>
 ```bash
 uvx --python 3.12 --from vllm==<version> vllm serve <model_name>
 ```
+
+## 코드를 수정할 때
+
+- 패키지는 실습용 가상환경에만 설치합니다(이 환경에서는 `/tmp/.venv`, 커널 `NotoLab`).
+- 라이브러리 버전은 `requirements.txt`에 고정되어 있습니다. 고정된 패키지를 업그레이드하거나 다른 버전으로 다시 설치하지 않습니다.
+- `unsloth`는 `--no-deps`로 설치합니다. 의존성과 함께 설치하면 torch와 transformers가 다른 버전으로 바뀝니다.
+- LangChain은 LCEL(`prompt | llm | parser`, `Runnable*`)을 사용하지 않습니다. 메시지 리스트를 `llm.invoke`·`llm.batch`에 넘기고 응답은 `.text`로 읽습니다.
+- `data/`의 파일은 다른 실습이 읽는 입력입니다. 덮어쓰지 않고, 새 결과는 `outputs/` 아래에 저장합니다.
 AGENTSEOF
 
 cat >> /workspace/lab/AGENTS.md <<EOF
