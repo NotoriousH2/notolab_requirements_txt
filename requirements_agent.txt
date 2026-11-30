@@ -18,9 +18,10 @@ langchain-community<0.4.2
 langchain-text-splitters
 
 # RAG·문서 처리
-langchain-qdrant
+# 1.2.0은 qdrant-client<1.16을 요구해 qdrant-client를 1.20에서 1.15로 내린다.
+langchain-qdrant<1.2
 qdrant-client
-docling-slim[convert-core,format-html]==2.127.0
+docling-slim[convert-core,format-html]==2.154.0
 
 # 사용자 메모리
 mem0ai[nlp]==2.0.20

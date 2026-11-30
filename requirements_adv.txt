@@ -24,7 +24,7 @@ langgraph
 # RAG
 sentence_transformers
 langchain_chroma
-kiwipiepy
+kiwipiepy==0.25.1
 lightrag-hku[api]
 
 
@@ -34,7 +34,7 @@ peft
 accelerate
 datasets
 huggingface_hub
-trl==1.18.0
+trl==1.19.0
 transformers==5.20.2
 bitsandbytes==0.50.0
 flash-linear-attention==0.6.0
@@ -43,7 +43,7 @@ flash-linear-attention==0.6.0
 xformers @ https://download.pytorch.org/whl/cu130/xformers-0.0.35-py39-none-manylinux_2_28_x86_64.whl#sha256=962eb73f7243fb6a6b68ed85ed8f97780070ee35c1be464eefe3299b0382391d
 
 # 서빙
-vllm==0.33.0
+vllm==0.34.0
 
 # 지원 패키지
 setuptools<82.0
@@ -64,7 +64,7 @@ rich
 
 # 데이터 처리
 pymupdf
-docling==2.150.0
+docling==2.154.0
 docling-serve
 
 #ipython
