@@ -15,6 +15,44 @@ TOTAL_STEPS=10
 CURRENT_STEP=0
 step() { CURRENT_STEP="$1"; shift; echo "[$CURRENT_STEP/$TOTAL_STEPS] $*"; }
 
+# --- llama.cpp -------------------------------------------------------------
+# 사전 빌드본 버전은 여기 한 곳에서만 바꾼다. [8]단계와 아래 재실행 가드의
+# llama.cpp 갱신 경로가 같은 함수를 쓴다.
+LLAMACPP_VERSION=1.2.0
+LLAMACPP_URL="https://github.com/NotoriousH2/notolab_requirements_txt/releases/download/llama-cpp-v${LLAMACPP_VERSION}-sm86/llama-cpp-v${LLAMACPP_VERSION}-sm86-linux-x64.tar.gz"
+LLAMACPP_MIN_CC=86   # 배포 바이너리는 sm_86 + CPU 변종 전체(GGML_CPU_ALL_VARIANTS)로 빌드됨
+LLAMACPP_MANUAL=0
+
+install_llamacpp() {
+    # 장착된 GPU 중 가장 낮은 Compute Capability를 정수로 환산 (8.6 -> 86, 12.0 -> 120)
+    # pipefail이 켜져 있으므로 nvidia-smi 실패가 여기서 스크립트를 죽이지 않게 || true 를 둔다.
+    MIN_CC=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null \
+        | awk -F'[.]' 'NF==2 {v=$1*10+$2; if (m=="" || v<m) m=v} END {if (m!="") print m}' || true)
+
+    if [ -z "$MIN_CC" ]; then
+        LLAMACPP_MANUAL=1
+        echo "  Compute Capability를 확인할 수 없어 건너뜁니다."
+    elif [ "$MIN_CC" -lt "$LLAMACPP_MIN_CC" ]; then
+        LLAMACPP_MANUAL=1
+        echo "  Compute Capability $MIN_CC 로 배포 바이너리($LLAMACPP_MIN_CC 이상)와 맞지 않아 건너뜁니다."
+    # 내려받기·압축 해제·바이너리 확인까지 한 조건으로 묶는다. 중간에 실패해도 아래 else의
+    # 수동 설치 안내로 떨어질 뿐, 전체 설치가 중단되지 않는다 (llama.cpp는 보조 도구).
+    elif curl -fsSL --retry 3 --retry-delay 2 "$LLAMACPP_URL" -o /tmp/llama-cpp.tar.gz 2>/dev/null \
+         && mkdir -p /opt/llama.cpp \
+         && tar xzf /tmp/llama-cpp.tar.gz -C /opt/llama.cpp 2>/dev/null \
+         && [ -x /opt/llama.cpp/bin/llama-server ]; then
+        rm -f /tmp/llama-cpp.tar.gz
+        for b in llama-server llama-cli llama-bench llama-quantize; do
+            ln -sf "/opt/llama.cpp/bin/$b" "/usr/local/bin/$b"
+        done
+        echo "  설치 완료: $(llama-server --version 2>&1 | head -1)"
+    else
+        LLAMACPP_MANUAL=1
+        rm -f /tmp/llama-cpp.tar.gz
+        echo "  다운로드 또는 설치에 실패해 건너뜁니다."
+    fi
+}
+
 # --- 재실행 / 동시 실행 가드 -------------------------------------------------
 # [5]단계의 `uv venv --clear`는 기존 가상환경을 지운다. setup이 겹쳐 돌면 나중
 # 프로세스가 먼저 돌던 설치의 환경을 삭제해 양쪽이 모두 깨지므로 한 번에 하나만 돈다.
@@ -39,6 +77,18 @@ if [ "${NOTOLAB_FORCE:-0}" != "1" ] \
    && grep -q "^COURSE=$COURSE$" "$STATE" 2>/dev/null \
    && [ -x /tmp/.venv/bin/python ]; then
     echo "이미 설치가 끝난 환경입니다 ($(grep '^INSTALLED_AT=' "$STATE" | cut -d= -f2-))."
+    # 사전 빌드본을 설치했던 환경이면 llama.cpp만 이 스크립트의 버전으로 맞춘다.
+    # venv와 수강생이 설치한 패키지는 건드리지 않는다. 직접 소스 빌드한 환경
+    # (/opt/llama.cpp/build)은 bin/llama-server가 없으므로 손대지 않는다.
+    if [ -x /opt/llama.cpp/bin/llama-server ]; then
+        LLAMACPP_CURRENT=$(/opt/llama.cpp/bin/llama-server --version 2>&1 \
+            | awk '/^version:/ {sub(/^v/, "", $2); print $2; exit}' || true)
+        if [ "$LLAMACPP_CURRENT" != "$LLAMACPP_VERSION" ]; then
+            echo "llama.cpp ${LLAMACPP_CURRENT:-버전 확인 불가} -> $LLAMACPP_VERSION 갱신"
+            install_llamacpp
+            [ "$LLAMACPP_MANUAL" = "1" ] && echo "  기존 llama.cpp를 그대로 사용합니다."
+        fi
+    fi
     echo "다시 설치하려면: NOTOLAB_FORCE=1 bash setup_peft.sh"
     exit 0
 fi
@@ -146,37 +196,7 @@ step 7 "Jupyter 커널 등록"
 python -m ipykernel install --name "NotoLab" --display-name "NotoLab" > /dev/null 2>&1
 
 step 8 "llama.cpp 설치"
-LLAMACPP_URL="https://github.com/NotoriousH2/notolab_requirements_txt/releases/download/llama-cpp-v1.2.0-sm86/llama-cpp-v1.2.0-sm86-linux-x64.tar.gz"
-LLAMACPP_MIN_CC=86   # 배포 바이너리는 sm_86 + CPU 변종 전체(GGML_CPU_ALL_VARIANTS)로 빌드됨
-LLAMACPP_MANUAL=0
-
-# 장착된 GPU 중 가장 낮은 Compute Capability를 정수로 환산 (8.6 -> 86, 12.0 -> 120)
-# pipefail이 켜져 있으므로 nvidia-smi 실패가 여기서 스크립트를 죽이지 않게 || true 를 둔다.
-MIN_CC=$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader 2>/dev/null \
-    | awk -F'[.]' 'NF==2 {v=$1*10+$2; if (m=="" || v<m) m=v} END {if (m!="") print m}' || true)
-
-if [ -z "$MIN_CC" ]; then
-    LLAMACPP_MANUAL=1
-    echo "  Compute Capability를 확인할 수 없어 건너뜁니다."
-elif [ "$MIN_CC" -lt "$LLAMACPP_MIN_CC" ]; then
-    LLAMACPP_MANUAL=1
-    echo "  Compute Capability $MIN_CC 로 배포 바이너리($LLAMACPP_MIN_CC 이상)와 맞지 않아 건너뜁니다."
-# 내려받기·압축 해제·바이너리 확인까지 한 조건으로 묶는다. 중간에 실패해도 아래 else의
-# 수동 설치 안내로 떨어질 뿐, 전체 설치가 중단되지 않는다 (llama.cpp는 보조 도구).
-elif curl -fsSL --retry 3 --retry-delay 2 "$LLAMACPP_URL" -o /tmp/llama-cpp.tar.gz 2>/dev/null \
-     && mkdir -p /opt/llama.cpp \
-     && tar xzf /tmp/llama-cpp.tar.gz -C /opt/llama.cpp 2>/dev/null \
-     && [ -x /opt/llama.cpp/bin/llama-server ]; then
-    rm -f /tmp/llama-cpp.tar.gz
-    for b in llama-server llama-cli llama-bench llama-quantize; do
-        ln -sf "/opt/llama.cpp/bin/$b" "/usr/local/bin/$b"
-    done
-    echo "  설치 완료: $(llama-server --version 2>&1 | head -1)"
-else
-    LLAMACPP_MANUAL=1
-    rm -f /tmp/llama-cpp.tar.gz
-    echo "  다운로드 또는 설치에 실패해 건너뜁니다."
-fi
+install_llamacpp
 
 
 step 9 "Ollama 설치 (기존 강의자료 호환용)"
@@ -276,7 +296,7 @@ if [ "$LLAMACPP_MANUAL" = "1" ]; then
     echo "    배포 바이너리는 Compute Capability 8.6 이상 전용입니다 (이 서버: ${MIN_CC:-확인 불가})."
     echo "    소스 빌드 (약 15분):"
     echo "      apt-get install -y build-essential cmake git libssl-dev"
-    echo "      rm -rf /opt/llama.cpp && git clone --depth 1 --branch v1.2.0 https://github.com/ggml-org/llama.cpp /opt/llama.cpp"
+    echo "      rm -rf /opt/llama.cpp && git clone --depth 1 --branch v${LLAMACPP_VERSION} https://github.com/ggml-org/llama.cpp /opt/llama.cpp"
     echo "      cd /opt/llama.cpp && cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_CUDA=ON \\"
     echo "          -DCMAKE_CUDA_ARCHITECTURES=$MIN_CC -DCMAKE_BUILD_RPATH_USE_ORIGIN=ON"
     echo "      cmake --build build --config Release -j \$(nproc)"

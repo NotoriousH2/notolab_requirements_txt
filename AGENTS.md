@@ -54,6 +54,8 @@ Smoke-test at least a CUDA matmul, bitsandbytes 4-bit load, and a short TRL SFT+
 
 The re-run skip guard must also verify the venv still exists. The state file sits on the persistent `/workspace` volume while the venv sits on container-local `/tmp`, so a pod restart leaves `STATUS=ok` behind with no venv — skipping on the state file alone strands the student with neither a venv nor the `~/.bashrc` block.
 
+The skip path is not a pure no-op for llama.cpp: when `/opt/llama.cpp/bin/llama-server` exists (a prebuilt install) and `llama-server --version` differs from the script's `LLAMACPP_VERSION`, it reruns `install_llamacpp` (the same function as step 8) so a release that only bumps llama.cpp reaches already-installed pods without touching the venv. It does not rewrite `.notolab-env`. Bump llama.cpp by changing `LLAMACPP_VERSION` near the top of `setup_peft.sh`, `setup_sllm.sh`, and `setup_agent.sh`.
+
 ## Coding Style & Naming Conventions
 
 Keep requirement files grouped by purpose with short comment headers and one package per line. Pin versions when compatibility matters, for example `transformers==5.20.2` or `setuptools<82.0`. Preserve variant naming: base files use `requirements*.txt`; setup scripts use `setup_*.sh` and should point to the matching requirement file. In `/workspace/lab`, setup scripts save the manifest as plain `requirements.txt` (the same name the lab repos ship, so only one manifest is ever left there, and the script overwrites it) and delete any legacy `requirements_<variant>.txt`. The lock keeps the variant token (`requirements-lock-sLLM.txt`) so a generated lock can be copied straight into `locks/` without renaming, and so `.gitignore` covers it.
