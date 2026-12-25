@@ -38,10 +38,12 @@ bash setup_sllm.sh
 
 | 과정 | 스크립트 | Ollama | llama.cpp |
 |------|----------|:------:|:---------:|
-| 심화 | `setup_adv.sh` | | |
-| PEFT | `setup_peft.sh` | O | O |
-| 소형 LLM | `setup_sllm.sh` | O | O |
-| 에이전트 | `setup_agent.sh` | O | O |
+| [심화](https://m.multicampus.com/course/crsDetail?corsCd=FA01KR) | `setup_adv.sh` | | |
+| [PEFT](https://m.multicampus.com/course/crsDetail?corsCd=FA01KP) | `setup_peft.sh` | O | O |
+| [소형 LLM](https://m.multicampus.com/course/crsDetail?corsCd=FA01KQ) | `setup_sllm.sh` | O | O |
+| [에이전트](https://m.multicampus.com/course/crsDetail?corsCd=FA01KW) | `setup_agent.sh` | O | O |
+
+과정 이름을 누르면 멀티캠퍼스 강의 소개 페이지가 열립니다.
 
 ## 설치 후
 
