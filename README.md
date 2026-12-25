@@ -47,6 +47,8 @@ bash setup_sllm.sh
 가상환경 `/tmp/.venv`가 `~/.bashrc`에서 자동으로 활성화됩니다.
 설치한 패키지 목록은 `/workspace/lab/requirements.txt`에 있습니다.
 Jupyter에서는 커널 `NotoLab`을 선택합니다.
+파일 브라우저에는 `.env` 같은 숨김 파일도 표시됩니다.
+setup이 끝난 뒤 브라우저를 새로고침하면 적용되고, View → Show Hidden Files로 켜고 끌 수 있습니다.
 
 ```bash
 source /tmp/.venv/bin/activate

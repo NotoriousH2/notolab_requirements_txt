@@ -15,6 +15,22 @@ TOTAL_STEPS=10
 CURRENT_STEP=0
 step() { CURRENT_STEP="$1"; shift; echo "[$CURRENT_STEP/$TOTAL_STEPS] $*"; }
 
+# --- JupyterLab 파일 브라우저 ------------------------------------------------
+# 숨김 파일(.env, .notolab-env 등)이 처음부터 보이게 한다. 두 설정이 모두 있어야 한다.
+#   - 서버: ContentsManager.allow_hidden. 없으면 View 메뉴의 "Show Hidden Files"
+#     자체가 숨겨진다. 서버 재시작 후 반영 (create_pods.py로 만든 Pod는 이미 켜져 있음).
+#   - 프론트엔드: showHiddenFiles 기본값을 true로. 브라우저 새로고침으로 반영.
+# 수강생이 바꾼 설정을 덮어쓰지 않도록 이미 있는 줄/파일은 건드리지 않는다.
+configure_jupyter_ui() {
+    local cfg="$HOME/.jupyter/jupyter_lab_config.py"
+    local fb="$HOME/.jupyter/lab/user-settings/@jupyterlab/filebrowser-extension"
+    mkdir -p "$HOME/.jupyter" "$fb" || return 0
+    grep -qxF "c.ContentsManager.allow_hidden = True" "$cfg" 2>/dev/null \
+        || echo "c.ContentsManager.allow_hidden = True" >> "$cfg" || true
+    [ -f "$fb/browser.jupyterlab-settings" ] \
+        || echo '{ "showHiddenFiles": true }' > "$fb/browser.jupyterlab-settings" || true
+}
+
 # --- llama.cpp -------------------------------------------------------------
 # 사전 빌드본 버전은 여기 한 곳에서만 바꾼다. [8]단계와 아래 재실행 가드의
 # llama.cpp 갱신 경로가 같은 함수를 쓴다.
@@ -89,6 +105,7 @@ if [ "${NOTOLAB_FORCE:-0}" != "1" ] \
             [ "$LLAMACPP_MANUAL" = "1" ] && echo "  기존 llama.cpp를 그대로 사용합니다."
         fi
     fi
+    configure_jupyter_ui
     echo "다시 설치하려면: NOTOLAB_FORCE=1 bash setup_peft.sh"
     exit 0
 fi
@@ -192,8 +209,9 @@ else
 fi
 uv pip install -r requirements-lock-PEFT.txt --index-strategy unsafe-best-match -q
 
-step 7 "Jupyter 커널 등록"
+step 7 "Jupyter 커널 등록 및 파일 브라우저 설정"
 python -m ipykernel install --name "NotoLab" --display-name "NotoLab" > /dev/null 2>&1
+configure_jupyter_ui
 
 step 8 "llama.cpp 설치"
 install_llamacpp

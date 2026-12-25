@@ -15,6 +15,22 @@ TOTAL_STEPS=8
 CURRENT_STEP=0
 step() { CURRENT_STEP="$1"; shift; echo "[$CURRENT_STEP/$TOTAL_STEPS] $*"; }
 
+# --- JupyterLab 파일 브라우저 ------------------------------------------------
+# 숨김 파일(.env, .notolab-env 등)이 처음부터 보이게 한다. 두 설정이 모두 있어야 한다.
+#   - 서버: ContentsManager.allow_hidden. 없으면 View 메뉴의 "Show Hidden Files"
+#     자체가 숨겨진다. 서버 재시작 후 반영 (create_pods.py로 만든 Pod는 이미 켜져 있음).
+#   - 프론트엔드: showHiddenFiles 기본값을 true로. 브라우저 새로고침으로 반영.
+# 수강생이 바꾼 설정을 덮어쓰지 않도록 이미 있는 줄/파일은 건드리지 않는다.
+configure_jupyter_ui() {
+    local cfg="$HOME/.jupyter/jupyter_lab_config.py"
+    local fb="$HOME/.jupyter/lab/user-settings/@jupyterlab/filebrowser-extension"
+    mkdir -p "$HOME/.jupyter" "$fb" || return 0
+    grep -qxF "c.ContentsManager.allow_hidden = True" "$cfg" 2>/dev/null \
+        || echo "c.ContentsManager.allow_hidden = True" >> "$cfg" || true
+    [ -f "$fb/browser.jupyterlab-settings" ] \
+        || echo '{ "showHiddenFiles": true }' > "$fb/browser.jupyterlab-settings" || true
+}
+
 # --- 재실행 / 동시 실행 가드 -------------------------------------------------
 # [5]단계의 `uv venv --clear`는 기존 가상환경을 지운다. setup이 겹쳐 돌면 나중
 # 프로세스가 먼저 돌던 설치의 환경을 삭제해 양쪽이 모두 깨지므로 한 번에 하나만 돈다.
@@ -39,6 +55,7 @@ if [ "${NOTOLAB_FORCE:-0}" != "1" ] \
    && grep -q "^COURSE=$COURSE$" "$STATE" 2>/dev/null \
    && [ -x /tmp/.venv/bin/python ]; then
     echo "이미 설치가 끝난 환경입니다 ($(grep '^INSTALLED_AT=' "$STATE" | cut -d= -f2-))."
+    configure_jupyter_ui
     echo "다시 설치하려면: NOTOLAB_FORCE=1 bash setup_adv.sh"
     exit 0
 fi
@@ -139,8 +156,9 @@ else
 fi
 uv pip install -r requirements-lock-adv.txt --index-strategy unsafe-best-match -q
 
-step 7 "Jupyter 커널 등록"
+step 7 "Jupyter 커널 등록 및 파일 브라우저 설정"
 python -m ipykernel install --name "NotoLab" --display-name "NotoLab" > /dev/null 2>&1
+configure_jupyter_ui
 
 step 8 "AGENTS.md 생성"
 cat > /workspace/lab/AGENTS.md <<'AGENTSEOF'
