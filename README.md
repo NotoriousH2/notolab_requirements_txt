@@ -38,10 +38,10 @@ bash setup_sllm.sh
 
 | 과정 | 스크립트 | Ollama | llama.cpp |
 |------|----------|:------:|:---------:|
-| [심화](https://m.multicampus.com/course/crsDetail?corsCd=FA01KR) | `setup_adv.sh` | | |
-| [PEFT](https://m.multicampus.com/course/crsDetail?corsCd=FA01KP) | `setup_peft.sh` | O | O |
-| [소형 LLM](https://m.multicampus.com/course/crsDetail?corsCd=FA01KQ) | `setup_sllm.sh` | O | O |
-| [에이전트](https://m.multicampus.com/course/crsDetail?corsCd=FA01KW) | `setup_agent.sh` | O | O |
+| [LLM 파인튜닝 마스터, 주요 예제로 배우는 LLM 응용 기술](https://m.multicampus.com/course/crsDetail?corsCd=FA01KR) | `setup_adv.sh` | | |
+| [LLM 파인튜닝 마스터, 생성형 AI 기초부터 SFT, PEFT까지](https://m.multicampus.com/course/crsDetail?corsCd=FA01KP) | `setup_peft.sh` | O | O |
+| [LLM 파인튜닝 마스터, sLLM 기반의 어플리케이션 만들기](https://m.multicampus.com/course/crsDetail?corsCd=FA01KQ) | `setup_sllm.sh` | O | O |
+| [LLM 마스터, LangGraph와 MCP로 AI Agent 개발하기](https://m.multicampus.com/course/crsDetail?corsCd=FA01KW) | `setup_agent.sh` | O | O |
 
 과정 이름을 누르면 멀티캠퍼스 강의 소개 페이지가 열립니다.
 
@@ -114,12 +114,12 @@ PyPI에서 패키지가 삭제되거나, 컨테이너 이미지의 드라이버�
 
 | 패키지 목록 파일 | 용도 | CUDA |
 |------------|------|------|
-| requirements_adv.txt | 심화 과정 | 13.0 (cu130) |
-| requirements_PEFT.txt | PEFT 과정 | 13.0 (cu130) |
-| requirements_sLLM.txt | 소형 LLM 과정 | 13.0 (cu130) |
-| requirements_agent.txt | 에이전트 과정 (MCP, Slack, 트레이싱, 브라우저 도구) | 해당 없음 (PyTorch 제외) |
+| requirements_adv.txt | LLM 파인튜닝 마스터, 주요 예제로 배우는 LLM 응용 기술 | 13.0 (cu130) |
+| requirements_PEFT.txt | LLM 파인튜닝 마스터, 생성형 AI 기초부터 SFT, PEFT까지 | 13.0 (cu130) |
+| requirements_sLLM.txt | LLM 파인튜닝 마스터, sLLM 기반의 어플리케이션 만들기 | 13.0 (cu130) |
+| requirements_agent.txt | LLM 마스터, LangGraph와 MCP로 AI Agent 개발하기 (MCP, Slack, 트레이싱, 브라우저 도구) | 해당 없음 (PyTorch 제외) |
 
-심화, PEFT, 소형 LLM 과정은 PyTorch의 CUDA 13.0 빌드(`cu130`)를 설치합니다.
+파인튜닝 세 과정(`setup_adv.sh`, `setup_peft.sh`, `setup_sllm.sh`)은 PyTorch의 CUDA 13.0 빌드(`cu130`)를 설치합니다.
 `torch` 계열 세 패키지는 패키지 목록 맨 위의 `--index-url`이 가리키는 인덱스에서 설치됩니다.
 
 ```
@@ -134,7 +134,7 @@ PyPI에서 패키지가 삭제되거나, 컨테이너 이미지의 드라이버�
 
 ## vLLM 실행 예시
 
-심화, PEFT, 소형 LLM 과정은 `vllm==0.35.0`이 가상환경에 함께 설치됩니다.
+파인튜닝 세 과정은 `vllm==0.35.0`이 가상환경에 함께 설치됩니다.
 
 ```bash
 vllm serve <model_name>
@@ -150,7 +150,7 @@ uvx --python 3.12 --from vllm==<버전> vllm serve <model_name> \
 
 ## llama.cpp
 
-PEFT, 소형 LLM, 에이전트 과정은 사전 빌드된 llama.cpp를 `/opt/llama.cpp`에 설치합니다.
+`setup_peft.sh`, `setup_sllm.sh`, `setup_agent.sh`는 사전 빌드된 llama.cpp를 `/opt/llama.cpp`에 설치합니다.
 실행 파일은 `/usr/local/bin`에 링크됩니다.
 
 ```bash

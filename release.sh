@@ -200,10 +200,10 @@ $COURSES_SECTION$NOTES_SECTION
 이 스크립트는 $TAG 시점에 검증된 패키지 조합을 설치합니다.
 
 \`\`\`bash
-bash setup_adv.sh        # 심화 과정
-bash setup_peft.sh       # PEFT 과정
-bash setup_sllm.sh       # 소형 LLM 과정
-bash setup_agent.sh      # 에이전트 과정
+bash setup_adv.sh        # LLM 파인튜닝 마스터, 주요 예제로 배우는 LLM 응용 기술
+bash setup_peft.sh       # LLM 파인튜닝 마스터, 생성형 AI 기초부터 SFT, PEFT까지
+bash setup_sllm.sh       # LLM 파인튜닝 마스터, sLLM 기반의 어플리케이션 만들기
+bash setup_agent.sh      # LLM 마스터, LangGraph와 MCP로 AI Agent 개발하기
 \`\`\`
 
 설치 로그에 \`lock 사용: ...\`이 출력되면 고정된 조합이 적용된 것입니다.
