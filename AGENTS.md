@@ -78,7 +78,7 @@ When changing CUDA, PyTorch, `transformers`, `trl`, or `bitsandbytes` versions, 
 
 Every student release (`release.sh` without `--pre`) carries a short patch note in `NOTOLAB_NOTES`, one change per line; the script refuses to publish without it. Write it for students, in Korean:
 
-- Never use the manifest names (sLLM, PEFT, 심화/adv). The three PyTorch courses are one group, written as "파인튜닝 과정"; the agent course is "에이전트 과정". The same applies to `NOTOLAB_COURSES`.
+- Never use the manifest names (adv, PEFT, sLLM). The three PyTorch courses are one group, written as "파인튜닝 과정"; the agent course is "에이전트 과정". The same applies to `NOTOLAB_COURSES`.
 - List only what actually changed since the previous release: version bumps, added or removed packages, changed environment variables. Do not add lines about things that stayed the same ("에이전트 과정은 이전과 같다") or install guidance that is not a change ("Unsloth는 노트북에서 --no-deps로 설치").
 - Name releases by month plus a patch counter: `2026-11`, `2026-11.1`, `2026-11.2`.
 
