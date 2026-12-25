@@ -1,6 +1,6 @@
 # NotoLab Requirements
 
-Last Updated : 2026-11-29
+Last Updated : 2026-12-25
 
 NotoLab 강의 수강생을 위한 실습 환경 설치 파일 모음입니다.
 NotoLab 컨테이너에서 스크립트 한 줄로 과정에 맞는 Python 환경을 구성합니다.
@@ -16,7 +16,8 @@ NotoLab 컨테이너에서 스크립트 한 줄로 과정에 맞는 Python 환�
 
 ### 수업 시점 환경 그대로 (권장)
 
-[릴리스 페이지](https://github.com/NotoriousH2/notolab_requirements_txt/releases)에서 수강한 시점의 버전을 열고, 과정에 맞는 `setup_*.sh`를 받아 실행합니다.
+[릴리스 페이지](https://github.com/NotoriousH2/notolab_requirements_txt/releases)에서 수강한 시점의 버전을 엽니다.
+과정에 맞는 `setup_*.sh`를 다운로드해 실행합니다.
 
 ```bash
 bash setup_sllm.sh
@@ -47,21 +48,24 @@ bash setup_sllm.sh
 가상환경 `/tmp/.venv`가 `~/.bashrc`에서 자동으로 활성화됩니다.
 설치한 패키지 목록은 `/workspace/lab/requirements.txt`에 있습니다.
 Jupyter에서는 커널 `NotoLab`을 선택합니다.
-파일 브라우저에는 `.env` 같은 숨김 파일도 표시됩니다.
-setup이 끝난 뒤 브라우저를 새로고침하면 적용되고, View → Show Hidden Files로 켜고 끌 수 있습니다.
 
 ```bash
 source /tmp/.venv/bin/activate
 ```
 
+파일 브라우저에는 `.env` 같은 숨김 파일도 표시됩니다.
+setup이 끝난 뒤 브라우저를 새로고침하면 적용됩니다.
+표시 여부는 View 메뉴의 Show Hidden Files로 바꿀 수 있습니다.
+
 ## 다시 실행할 때
 
-setup을 다시 실행해도 이미 설치가 끝난 환경은 그대로 두므로, 직접 `pip install`한 패키지도 남습니다.
-이때 llama.cpp만은 스크립트가 받는 버전과 다르면 새로 받아 바꿉니다.
+설치가 끝난 환경에서 setup을 다시 실행하면 가상환경을 그대로 둡니다.
+직접 `pip install`한 패키지도 유지됩니다.
+llama.cpp는 스크립트의 버전과 다를 때만 다시 설치합니다.
 
-가상환경은 컨테이너 로컬 디스크(`/tmp`)에 있어 팟을 재시작하면 사라집니다.
-이때 setup을 다시 실행하면 처음부터 설치되고, 직접 설치했던 패키지는 다시 설치해야 합니다.
-멀쩡한 환경을 처음부터 다시 설치하려면 `NOTOLAB_FORCE=1`을 붙입니다.
+가상환경은 컨테이너 로컬 디스크(`/tmp`)에 있어 Pod를 재시작하면 삭제됩니다.
+이때는 setup이 처음부터 다시 설치하므로, 직접 설치한 패키지도 다시 설치해야 합니다.
+설치가 끝난 환경을 처음부터 다시 설치하려면 `NOTOLAB_FORCE=1`을 붙입니다.
 
 ## 내 환경 확인하기
 
@@ -100,9 +104,9 @@ NOTOLAB_LOCK=0 bash setup_sllm.sh
 NOTOLAB_FORCE=1 bash setup_sllm.sh
 ```
 
-오래된 버전은 언젠가 설치가 실패합니다.
-PyPI에서 패키지가 내려가거나 컨테이너 이미지의 드라이버와 CUDA 빌드가 어긋나는 경우입니다.
-그럴 때는 최신 버전을 쓰거나 `NOTOLAB_LOCK=0`으로 다시 해석하세요.
+오래된 버전은 설치에 실패할 수 있습니다.
+PyPI에서 패키지가 삭제되거나, 컨테이너 이미지의 드라이버가 CUDA 빌드와 맞지 않는 경우입니다.
+이때는 최신 버전을 사용하거나 `NOTOLAB_LOCK=0`으로 의존성을 다시 해석하세요.
 
 ## 과정별 패키지 목록
 
@@ -114,15 +118,21 @@ PyPI에서 패키지가 내려가거나 컨테이너 이미지의 드라이버�
 | requirements_agent.txt | 에이전트 과정 (MCP, Slack, 트레이싱, 브라우저 도구) | 해당 없음 (PyTorch 제외) |
 
 심화, PEFT, 소형 LLM 과정은 PyTorch의 CUDA 13.0 빌드(`cu130`)를 설치합니다.
-패키지 목록 맨 위의 `--index-url https://download.pytorch.org/whl/cu130`이 `torch` 계열 세 줄의 출처를 지정합니다.
+`torch` 계열 세 패키지는 패키지 목록 맨 위의 `--index-url`이 가리키는 인덱스에서 설치됩니다.
+
+```
+--index-url https://download.pytorch.org/whl/cu130
+```
+
 수업용 RunPod 템플릿은 CUDA 13.0을 지원하므로 그대로 실행하면 됩니다.
 
-드라이버가 더 낮은 CUDA만 지원하는 환경이라면 이 줄의 `cu130`과 `torch` 계열 버전을 그 빌드에 맞는 조합으로 함께 바꿉니다.
+드라이버가 CUDA 13.0을 지원하지 않으면 이 줄의 `cu130`을 지원하는 빌드로 바꿉니다.
+`torch` 계열 버전도 그 빌드에 맞춰 함께 바꿉니다.
 설치가 끝났는데 `torch.cuda.is_available()`이 `False`를 반환하면 여기를 먼저 확인하세요.
 
 ## vLLM 실행 예시
 
-심화, PEFT, 소형 LLM 과정은 `vllm==0.33.0`이 가상환경에 함께 설치됩니다.
+심화, PEFT, 소형 LLM 과정은 `vllm==0.35.0`이 가상환경에 함께 설치됩니다.
 
 ```bash
 vllm serve <model_name>
@@ -138,25 +148,26 @@ uvx --python 3.12 --from vllm==<버전> vllm serve <model_name> \
 
 ## llama.cpp
 
-PEFT, 소형 LLM, 에이전트 과정은 사전 빌드된 llama.cpp를 `/opt/llama.cpp`에 설치하고 `/usr/local/bin`에 링크합니다.
+PEFT, 소형 LLM, 에이전트 과정은 사전 빌드된 llama.cpp를 `/opt/llama.cpp`에 설치합니다.
+실행 파일은 `/usr/local/bin`에 링크됩니다.
 
 ```bash
 llama-server -hf <저장소>:<양자화> --alias <이름> --port 8080 -c 32768 -ngl auto --jinja
 ```
 
-배포 바이너리는 Compute Capability 8.6 이상 전용입니다.
-CPU 백엔드는 변종별로 함께 들어 있어 실행 시 CPU에 맞는 것이 선택되므로, AVX-512가 없는 CPU에서도 동작합니다.
-그 미만 GPU에서는 설치를 건너뛰고 소스 빌드 안내를 출력합니다.
+배포 바이너리는 Compute Capability 8.6 이상 GPU 전용입니다.
+그보다 낮은 GPU에서는 설치를 건너뛰고 소스 빌드 방법을 출력합니다.
+CPU 백엔드는 여러 변종이 함께 포함되어 있어 실행 시 CPU에 맞는 것이 선택됩니다.
+AVX-512가 없는 CPU에서도 동작합니다.
 
 ## 참고 사항 (RunPod/NotoLab 환경 한정)
 
-아래 내용은 RunPod 기반 NotoLab 컨테이너 기준이며, 일반 로컬 세팅에는 해당하지 않습니다.
+아래 내용은 RunPod 기반 NotoLab 컨테이너를 기준으로 합니다.
 
-setup 스크립트는 GitHub에서 패키지 목록을 내려받아 설치합니다.
-어느 버전에서 받을지는 `NOTOLAB_REF`가 정합니다.
-`main` 스크립트를 쓸 때 패키지 목록 수정은 main에 푸시된 뒤에 수강생 환경으로 반영됩니다.
+setup 스크립트는 `NOTOLAB_REF`가 가리키는 버전의 패키지 목록을 GitHub에서 다운로드해 설치합니다.
+`main` 스크립트는 main 브랜치에 푸시된 패키지 목록을 사용합니다.
 
-자세한 규칙은 AGENTS.md를 참고하세요.
+저장소 관리 규칙은 AGENTS.md를 참고하세요.
 
 ## 가상환경과 캐시를 `/tmp`에 두는 이유
 
@@ -165,7 +176,7 @@ RunPod에서 `/workspace`는 FUSE 네트워크 스토리지라, 작은 파일을
 `UV_CACHE_DIR`과 `PIP_CACHE_DIR`, `HF_HOME`도 `/tmp` 아래를 가리킵니다.
 
 RunPod이 아닌 환경에서는 이 전제가 성립하지 않습니다.
-저장소가 한 종류뿐이라면 스크립트의 `/tmp` 경로를 영구 저장소 아래로 바꿔 쓰세요.
+저장소가 한 종류뿐이라면 스크립트의 다음 부분에서 `/tmp` 경로를 영구 저장소 아래로 바꿔 사용하세요.
 
 - `~/.bashrc`에 기록하는 환경변수 블록
 - `uv venv` 호출과 `.venv` 심볼릭 링크

@@ -42,7 +42,7 @@ PRENOTE=""
 case "${2:-}" in
     --pre|--prerelease)
         PRERELEASE="--prerelease"
-        PRENOTE="> **테스트 발행입니다. 수강생은 사용하지 마세요.**
+        PRENOTE="> 테스트 발행입니다. 수강생은 사용하지 마세요.
 > 수업용은 Latest 배지가 붙은 릴리스입니다.
 
 "
@@ -196,8 +196,8 @@ gh release create "$TAG" -R "$REPO" $PRERELEASE \
 $COURSES_SECTION$NOTES_SECTION
 ## 수강생
 
-아래에서 과정에 맞는 \`setup_*.sh\`를 받아 NotoLab 컨테이너에서 실행하세요.
-이 스크립트들은 최신판이 아니라 **$TAG 시점에 검증된 패키지 조합**을 설치합니다.
+아래에서 과정에 맞는 \`setup_*.sh\`를 다운로드해 NotoLab 컨테이너에서 실행하세요.
+이 스크립트는 $TAG 시점에 검증된 패키지 조합을 설치합니다.
 
 \`\`\`bash
 bash setup_adv.sh        # 심화 과정
@@ -206,13 +206,13 @@ bash setup_sllm.sh       # 소형 LLM 과정
 bash setup_agent.sh      # 에이전트 과정
 \`\`\`
 
-설치 로그에 \`lock 사용: ...\` 이 찍히면 고정된 조합이 적용된 것입니다.
+설치 로그에 \`lock 사용: ...\`이 출력되면 고정된 조합이 적용된 것입니다.
 
 ## 참고
 
-- 최신판을 쓰려면 저장소 \`main\`의 스크립트를 사용하세요.
-- lock 설치가 깨지면 \`NOTOLAB_LOCK=0 bash setup_sllm.sh\` 로 최신 해석을 시도할 수 있습니다.
-- 다른 버전을 쓰려면 \`NOTOLAB_REF=<버전> bash setup_sllm.sh\`" \
+- 최신 버전: 저장소 \`main\`의 스크립트 사용
+- lock 설치 실패: \`NOTOLAB_LOCK=0 bash setup_sllm.sh\`로 의존성을 다시 해석
+- 다른 버전: \`NOTOLAB_REF=<버전> bash setup_sllm.sh\`" \
     "$OUT"/setup_adv.sh "$OUT"/setup_peft.sh "$OUT"/setup_sllm.sh "$OUT"/setup_agent.sh \
     $MANIFESTS \
     "$LOCKDIR"/requirements-lock-adv.txt "$LOCKDIR"/requirements-lock-PEFT.txt \

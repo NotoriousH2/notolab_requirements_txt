@@ -50,7 +50,7 @@ install_llamacpp() {
         echo "  Compute Capability를 확인할 수 없어 건너뜁니다."
     elif [ "$MIN_CC" -lt "$LLAMACPP_MIN_CC" ]; then
         LLAMACPP_MANUAL=1
-        echo "  Compute Capability $MIN_CC 로 배포 바이너리($LLAMACPP_MIN_CC 이상)와 맞지 않아 건너뜁니다."
+        echo "  이 GPU의 Compute Capability($MIN_CC)가 배포 바이너리 기준($LLAMACPP_MIN_CC 이상)보다 낮아 건너뜁니다."
     # 내려받기·압축 해제·바이너리 확인까지 한 조건으로 묶는다. 중간에 실패해도 아래 else의
     # 수동 설치 안내로 떨어질 뿐, 전체 설치가 중단되지 않는다 (llama.cpp는 보조 도구).
     elif curl -fsSL --retry 3 --retry-delay 2 "$LLAMACPP_URL" -o /tmp/llama-cpp.tar.gz 2>/dev/null \
@@ -100,9 +100,9 @@ if [ "${NOTOLAB_FORCE:-0}" != "1" ] \
         LLAMACPP_CURRENT=$(/opt/llama.cpp/bin/llama-server --version 2>&1 \
             | awk '/^version:/ {sub(/^v/, "", $2); print $2; exit}' || true)
         if [ "$LLAMACPP_CURRENT" != "$LLAMACPP_VERSION" ]; then
-            echo "llama.cpp ${LLAMACPP_CURRENT:-버전 확인 불가} -> $LLAMACPP_VERSION 갱신"
+            echo "llama.cpp를 $LLAMACPP_VERSION 버전으로 다시 설치합니다 (현재: ${LLAMACPP_CURRENT:-확인 불가})."
             install_llamacpp
-            [ "$LLAMACPP_MANUAL" = "1" ] && echo "  기존 llama.cpp를 그대로 사용합니다."
+            [ "$LLAMACPP_MANUAL" = "1" ] && echo "  설치되어 있던 llama.cpp를 그대로 사용합니다."
         fi
     fi
     configure_jupyter_ui
@@ -126,7 +126,7 @@ FAILED_STEP=$CURRENT_STEP
 EXIT_CODE=$rc
 INSTALLED_AT=$(date -Is)
 EOF
-    echo "[FAIL] step $CURRENT_STEP/$TOTAL_STEPS 에서 중단되었습니다 (exit $rc)."
+    echo "[FAIL] $CURRENT_STEP/$TOTAL_STEPS 단계에서 중단되었습니다 (exit $rc)."
 }
 trap record_result EXIT
 
@@ -139,11 +139,11 @@ step 1 "nvidia-smi 검사"
 # GPU가 죽었을 때 나타나는 전형적인 증상이므로 빈 출력도 실패로 본다.
 SMI_OUT="$(timeout 60 nvidia-smi 2>/dev/null || true)"
 if [ -z "$SMI_OUT" ]; then
-    echo "nvidia-smi가 응답하지 않습니다 (GPU 행 또는 드라이버 문제). 강사에게 문의해주세요!"
+    echo "nvidia-smi가 응답하지 않습니다. GPU나 드라이버 문제일 수 있으니 강사에게 문의하세요."
     exit 1
 fi
 if echo "$SMI_OUT" | grep -q "ERR!"; then
-    echo "GPU 오류 발생, 강사에게 문의해주세요!"
+    echo "GPU 오류가 발생했습니다. 강사에게 문의하세요."
     exit 1
 fi
 
@@ -162,7 +162,7 @@ fi
 # Playwright MCP의 기본 채널은 chrome이며, apt로 설치한 chromium은 인식하지 않는다.
 # chrome 채널은 --with-deps가 내부적으로 apt(google-chrome-stable + libs)를 쓰므로 이 블록에 둔다.
 npx -y playwright install --with-deps chrome > /dev/null 2>&1
-echo "✅ APT 완료 — 이후 단계는 apt 미사용 (Claude Code 병렬 설치 시작 가능) [APT_DONE]"
+echo "  APT 설치가 끝났습니다. 이후 단계는 apt를 사용하지 않아 Claude Code를 병렬로 설치할 수 있습니다. [APT_DONE]"
 
 step 3 "uv 설치"
 curl -LsSf --retry 3 --retry-delay 2 https://astral.sh/uv/0.10.3/install.sh | sh > /dev/null 2>&1
@@ -190,9 +190,9 @@ cd /workspace
 mkdir -p lab
 cd lab
 
-step 5 "가상환경 생성 (/tmp/.venv → 로컬 디스크)"
+step 5 "가상환경 생성 (/tmp/.venv, 로컬 디스크)"
 if [ -d /tmp/.venv ]; then
-    echo "  기존 가상환경을 다시 만듭니다 (직접 설치한 패키지는 사라집니다)"
+    echo "  가상환경을 다시 생성합니다. 직접 설치한 패키지는 삭제됩니다."
 fi
 uv venv /tmp/.venv --seed --clear -q
 ln -sfn /tmp/.venv .venv
@@ -209,7 +209,7 @@ if [ "${NOTOLAB_LOCK:-1}" = "1" ] && curl -fsSL --retry 3 --retry-delay 2 "$LOCK
     echo "  lock 사용: requirements-lock-agent.txt ($NOTOLAB_REF)"
     INSTALL_SOURCE=lock
 else
-    echo "  lock 없음 — manifest에서 해석"
+    echo "  lock 파일이 없어 패키지 목록에서 의존성을 다시 해석합니다."
     INSTALL_SOURCE=compile
     # 이전 실행이 남긴 lock 파일이 있으면 uv가 그 핀을 선호 버전으로 읽어
     # 옛 버전에 묶인다. -U로 무시해야 NOTOLAB_LOCK=0 탈출구가 실제로 새로 해석한다.
@@ -231,20 +231,20 @@ if curl -fsSL --retry 3 --retry-delay 2 https://ollama.com/install.sh | sh > /de
     OLLAMA_STATE=ok
 else
     OLLAMA_STATE=skipped
-    echo "  Ollama 설치에 실패했습니다 — 건너뜁니다 (llama-server로 대체 가능)."
+    echo "  Ollama 설치에 실패해 건너뜁니다. llama-server를 대신 사용할 수 있습니다."
 fi
 
 step 10 "AGENTS.md 생성"
 cat > /workspace/lab/AGENTS.md <<'AGENTSEOF'
 # Environment Context
 
-- **가상환경**: `/tmp/.venv` (심볼릭 링크: `/workspace/lab/.venv`)
-- **Jupyter 커널명**: `NotoLab`
+- 가상환경: `/tmp/.venv` (심볼릭 링크: `/workspace/lab/.venv`)
+- Jupyter 커널명: `NotoLab`
 
 ## 캐시 경로 규칙
 
-`/workspace`는 FUSE 네트워크 스토리지이므로 대량 I/O를 피해야 합니다.
-캐시는 반드시 로컬 디스크(`/tmp`)를 사용하세요.
+`/workspace`는 FUSE 네트워크 스토리지이므로 대량 I/O를 피합니다.
+캐시는 로컬 디스크(`/tmp`)를 사용하세요.
 
 | 환경변수 | 경로 |
 |----------|------|
@@ -254,26 +254,29 @@ cat > /workspace/lab/AGENTS.md <<'AGENTSEOF'
 
 ## llama.cpp
 
-`llama-server`가 `/opt/llama.cpp`에 설치되어 있으며 `/usr/local/bin`에 링크되어 있습니다.
+`llama-server`는 `/opt/llama.cpp`에 설치되어 있습니다.
+실행 파일은 `/usr/local/bin`에 링크되어 있습니다.
 
 ```bash
 llama-server -hf <저장소>:<양자화> --alias <이름> --port 8080 -c 32768 -ngl auto --jinja
 ```
 
-GGUF는 `HF_HOME`(`/tmp/hf/hub`)에 캐시됩니다. 받아둔 모델은 `llama-server --cache-list`로 확인합니다.
-배포 바이너리는 Compute Capability 8.6 이상 전용입니다.
+GGUF는 `HF_HOME`(`/tmp/hf/hub`)에 캐시됩니다.
+다운로드한 모델은 `llama-server --cache-list`로 확인합니다.
+배포 바이너리는 Compute Capability 8.6 이상 GPU 전용입니다.
 
 ## Ollama
 
-기존 강의자료 호환용으로 함께 설치되어 있습니다. 새로 만드는 실습은 위의 `llama-server`를 사용하세요.
-컨테이너에 systemd가 없으므로 데몬은 직접 띄워야 합니다.
+Ollama는 기존 강의자료 호환용으로 함께 설치되어 있습니다.
+새로 만드는 실습은 위의 `llama-server`를 사용하세요.
+컨테이너에 systemd가 없으므로 데몬은 직접 실행해야 합니다.
 
 ```bash
 ollama serve &
 ollama pull <모델>
 ```
 
-OpenAI 호환 엔드포인트는 `http://localhost:11434/v1` 입니다.
+OpenAI 호환 엔드포인트는 `http://localhost:11434/v1`입니다.
 컨텍스트 길이 16384, 모델 유지 시간 1200초가 `~/.bashrc`에 설정되어 있습니다.
 
 ## vLLM
@@ -286,14 +289,14 @@ uvx vllm serve <model_name>
 
 ## Playwright MCP
 
-브라우저는 `npx playwright install --with-deps chrome`으로 이미 설치되어 있습니다.
+브라우저는 `npx playwright install --with-deps chrome`으로 설치되어 있습니다.
 컨테이너는 root로 실행되고 디스플레이가 없으므로 아래 두 플래그가 필요합니다.
 
 ```bash
 npx @playwright/mcp@latest --headless --no-sandbox
 ```
 
-MCP 설정 JSON에 등록할 때도 `args`에 `--headless`, `--no-sandbox`를 동일하게 넣으세요.
+MCP 설정 JSON에 등록할 때도 `args`에 `--headless`, `--no-sandbox`를 추가하세요.
 AGENTSEOF
 
 cat >> /workspace/lab/AGENTS.md <<EOF
@@ -306,13 +309,16 @@ cat >> /workspace/lab/AGENTS.md <<EOF
 | 패키지 출처 | \`$INSTALL_SOURCE\` |
 | 설치 시각 | \`$(date -Is)\` |
 
-\`lock\`은 릴리스에 동봉된 검증본을 그대로 설치했다는 뜻이고,
-\`compile\`은 설치 시점에 의존성을 다시 해석했다는 뜻입니다.
+패키지 출처의 값은 다음과 같습니다.
+
+- \`lock\`: 릴리스에 동봉된 검증본을 그대로 설치함
+- \`compile\`: 설치 시점에 의존성을 다시 해석함
+
 같은 내용이 \`/workspace/lab/.notolab-env\`에도 있습니다.
 EOF
 
-echo "✅ 환경 설정 완료 (버전: $NOTOLAB_REF)"
-echo "💡 가상환경 활성화: source /tmp/.venv/bin/activate"
+echo "환경 설정이 완료되었습니다 (버전: $NOTOLAB_REF)."
+echo "가상환경 활성화: source /tmp/.venv/bin/activate"
 
 # NotoLab aliases
 grep -qxF "alias lab='cd /workspace/lab'" "$HOME/.bashrc" || echo "alias lab='cd /workspace/lab'" >> "$HOME/.bashrc"
@@ -322,8 +328,8 @@ grep -qxF "alias CLAUDE='IS_SANDBOX=1 claude --dangerously-skip-permissions'" "$
 
 if [ "$LLAMACPP_MANUAL" = "1" ]; then
     echo
-    echo "⚠️  llama.cpp가 자동 설치되지 않았습니다. 수동으로 설치해 주세요."
-    echo "    배포 바이너리는 Compute Capability 8.6 이상 전용입니다 (이 서버: ${MIN_CC:-확인 불가})."
+    echo "[주의] llama.cpp가 자동으로 설치되지 않았습니다. 아래 명령으로 직접 빌드하세요."
+    echo "    배포 바이너리는 Compute Capability 8.6 이상 GPU 전용입니다 (이 서버: ${MIN_CC:-확인 불가})."
     echo "    소스 빌드 (약 15분):"
     echo "      apt-get install -y build-essential cmake git libssl-dev"
     echo "      rm -rf /opt/llama.cpp && git clone --depth 1 --branch v${LLAMACPP_VERSION} https://github.com/ggml-org/llama.cpp /opt/llama.cpp"
