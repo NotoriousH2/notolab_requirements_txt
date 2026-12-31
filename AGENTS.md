@@ -7,10 +7,11 @@ This repository maintains Python dependency manifests and NotoLab setup scripts.
 - `requirements_adv.txt`: advanced environment dependency set, using the PyTorch CUDA 13.0 index.
 - `requirements_PEFT.txt`: PEFT-focused environment with Ollama setup support, using the PyTorch CUDA 13.0 index.
 - `requirements_sLLM.txt`: small-LLM environment, using the PyTorch CUDA 13.0 index and including pinned `trl` and `transformers`.
+- `requirements_aieng.txt`: AI Engineer Track expert session environment, using the PyTorch CUDA 13.0 index. Its pins stay as released for that session; do not bump it together with the fine-tuning courses.
 - `requirements_agent.txt`: agent course environment (MCP, Slack, tracing/observability, browser tooling).
-- llama.cpp binaries are not stored in this repository. `setup_peft.sh`, `setup_sllm.sh`, and `setup_agent.sh` download `llama-cpp-v1.2.0-sm86-linux-x64.tar.gz` (prebuilt for Compute Capability 8.6, which also runs on 8.9; built with `GGML_NATIVE=OFF` + `GGML_CPU_ALL_VARIANTS`, so the CPU backend matching the host is picked at runtime and CPUs without AVX-512 work) from the `llama-cpp-v1.2.0-sm86` GitHub release at install time. Publish a new build with `gh release create <tag> <file>` rather than committing the archive.
-- `release.sh`: instructor-side release tool. `NOTOLAB_NOTES="<one change per line>" bash release.sh <version>` (patch notes are required for non-`--pre` releases) tags the current `origin/main`, bakes that tag into `NOTOLAB_REF` in copies of the four setup scripts, and publishes them plus the four manifests and the four lock files as GitHub release assets. It does **not** generate locks: it consumes validated ones from `locks/` (gitignored) and refuses to publish if a manifest's `==` pins are missing from the matching lock, or if an asset failed to upload. Locks are produced and installation-tested in a GPU container first — see Producing Locks below.
-- `setup_adv.sh`, `setup_peft.sh`, `setup_sllm.sh`, `setup_agent.sh`: Linux/NotoLab bootstrap scripts that create `/workspace/lab`, install `uv`, build `/tmp/.venv`, install dependencies, register the `NotoLab` Jupyter kernel, and write runtime guidance. Each script downloads its matching `requirements_*.txt` from the ref in its `NOTOLAB_REF` variable (default `main`) at install time, so manifest edits take effect only after they are pushed to `main`. `setup_adv.sh` installs neither Ollama nor llama.cpp (8 steps); `setup_peft.sh` / `setup_sllm.sh` install both (10 steps); `setup_agent.sh` installs Ollama and llama.cpp (10 steps).
+- llama.cpp binaries are not stored in this repository. `setup_peft.sh`, `setup_sllm.sh`, `setup_aieng.sh`, and `setup_agent.sh` download `llama-cpp-v1.2.0-sm86-linux-x64.tar.gz` (prebuilt for Compute Capability 8.6, which also runs on 8.9; built with `GGML_NATIVE=OFF` + `GGML_CPU_ALL_VARIANTS`, so the CPU backend matching the host is picked at runtime and CPUs without AVX-512 work) from the `llama-cpp-v1.2.0-sm86` GitHub release at install time. Publish a new build with `gh release create <tag> <file>` rather than committing the archive.
+- `release.sh`: instructor-side release tool. `NOTOLAB_NOTES="<one change per line>" bash release.sh <version>` (patch notes are required for non-`--pre` releases) tags the current `origin/main`, bakes that tag into `NOTOLAB_REF` in copies of the five setup scripts, and publishes them plus the five manifests and the five lock files as GitHub release assets. It does **not** generate locks: it consumes validated ones from `locks/` (gitignored) and refuses to publish if a manifest's `==` pins are missing from the matching lock, or if an asset failed to upload. Locks are produced and installation-tested in a GPU container first — see Producing Locks below.
+- `setup_adv.sh`, `setup_peft.sh`, `setup_sllm.sh`, `setup_aieng.sh`, `setup_agent.sh`: Linux/NotoLab bootstrap scripts that create `/workspace/lab`, install `uv`, build `/tmp/.venv`, install dependencies, register the `NotoLab` Jupyter kernel, and write runtime guidance. Each script downloads its matching `requirements_*.txt` from the ref in its `NOTOLAB_REF` variable (default `main`) at install time, so manifest edits take effect only after they are pushed to `main`. `setup_adv.sh` installs neither Ollama nor llama.cpp (8 steps); `setup_peft.sh` / `setup_sllm.sh` / `setup_aieng.sh` install both (10 steps); `setup_agent.sh` installs Ollama and llama.cpp (10 steps).
 
 ## Build, Test, and Development Commands
 
@@ -20,6 +21,7 @@ Use a Linux shell for setup scripts; they call `apt-get`, `curl`, `wget`, and `n
 bash setup_adv.sh        # provision the advanced environment (no Ollama)
 bash setup_peft.sh       # provision PEFT dependencies, llama.cpp, and Ollama
 bash setup_sllm.sh       # provision small-LLM dependencies, llama.cpp, and Ollama
+bash setup_aieng.sh      # provision AI Engineer Track dependencies, llama.cpp, and Ollama
 bash setup_agent.sh      # provision agent-course dependencies, chromium, llama.cpp, and Ollama
 uv pip compile requirements_sLLM.txt --index-strategy unsafe-best-match --emit-index-url -o requirements-lock-sLLM.txt
 ```
@@ -54,7 +56,7 @@ Smoke-test at least a CUDA matmul, bitsandbytes 4-bit load, and a short TRL SFT+
 
 The re-run skip guard must also verify the venv still exists. The state file sits on the persistent `/workspace` volume while the venv sits on container-local `/tmp`, so a pod restart leaves `STATUS=ok` behind with no venv — skipping on the state file alone strands the student with neither a venv nor the `~/.bashrc` block.
 
-The skip path is not a pure no-op for llama.cpp: when `/opt/llama.cpp/bin/llama-server` exists (a prebuilt install) and `llama-server --version` differs from the script's `LLAMACPP_VERSION`, it reruns `install_llamacpp` (the same function as step 8) so a release that only bumps llama.cpp reaches already-installed pods without touching the venv. It does not rewrite `.notolab-env`. The skip path also reruns `configure_jupyter_ui` (all four scripts, also called in step 7), which appends `c.ContentsManager.allow_hidden = True` to `~/.jupyter/jupyter_lab_config.py` if missing and creates the file-browser user setting `showHiddenFiles: true` only if that settings file does not exist yet. `allow_hidden` takes effect only after a Jupyter server restart; it is set before Jupyter starts by both the `lom3sqxgoc` RunPod template's start command (`bash -c "<append allow_hidden> ; exec /start.sh"`) and runpod-manager's `create_pods.py`. Bump llama.cpp by changing `LLAMACPP_VERSION` near the top of `setup_peft.sh`, `setup_sllm.sh`, and `setup_agent.sh`.
+The skip path is not a pure no-op for llama.cpp: when `/opt/llama.cpp/bin/llama-server` exists (a prebuilt install) and `llama-server --version` differs from the script's `LLAMACPP_VERSION`, it reruns `install_llamacpp` (the same function as step 8) so a release that only bumps llama.cpp reaches already-installed pods without touching the venv. It does not rewrite `.notolab-env`. The skip path also reruns `configure_jupyter_ui` (all five scripts, also called in step 7), which appends `c.ContentsManager.allow_hidden = True` to `~/.jupyter/jupyter_lab_config.py` if missing and creates the file-browser user setting `showHiddenFiles: true` only if that settings file does not exist yet. `allow_hidden` takes effect only after a Jupyter server restart; it is set before Jupyter starts by both the `lom3sqxgoc` RunPod template's start command (`bash -c "<append allow_hidden> ; exec /start.sh"`) and runpod-manager's `create_pods.py`. Bump llama.cpp by changing `LLAMACPP_VERSION` near the top of `setup_peft.sh`, `setup_sllm.sh`, and `setup_agent.sh`. `setup_aieng.sh` keeps its own `LLAMACPP_VERSION` and is left out of these bumps.
 
 ## Coding Style & Naming Conventions
 
@@ -67,7 +69,7 @@ Shell scripts should remain Bash-compatible, start with `#!/usr/bin/env bash` an
 There is no automated test framework. Validate changes with syntax and dependency-resolution checks:
 
 ```bash
-bash -n setup_adv.sh setup_peft.sh setup_sllm.sh setup_agent.sh
+bash -n setup_adv.sh setup_peft.sh setup_sllm.sh setup_aieng.sh setup_agent.sh
 uv pip compile requirements_sLLM.txt --index-strategy unsafe-best-match --emit-index-url -o requirements-lock-sLLM.txt
 python -c "import torch, transformers; print(torch.__version__)"
 ```
@@ -78,7 +80,7 @@ When changing CUDA, PyTorch, `transformers`, `trl`, or `bitsandbytes` versions, 
 
 Every student release (`release.sh` without `--pre`) carries a short patch note in `NOTOLAB_NOTES`, one change per line; the script refuses to publish without it. Write it for students, in Korean:
 
-- Never use the manifest names (adv, PEFT, sLLM). The three PyTorch courses are one group, written as "파인튜닝 과정"; the agent course is "에이전트 과정". The same applies to `NOTOLAB_COURSES`.
+- Never use the manifest names (adv, PEFT, sLLM, aieng). The adv, PEFT and sLLM courses are one group, written as "파인튜닝 과정"; the aieng course is "AI Engineer Track 전문가 세션"; the agent course is "에이전트 과정". The same applies to `NOTOLAB_COURSES`.
 - List only what actually changed since the previous release: version bumps, added or removed packages, changed environment variables. Do not add lines about things that stayed the same ("에이전트 과정은 이전과 같다") or install guidance that is not a change ("Unsloth는 노트북에서 --no-deps로 설치").
 - Name releases by month plus a patch counter: `2026-11`, `2026-11.1`, `2026-11.2`.
 

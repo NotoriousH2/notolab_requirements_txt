@@ -11,19 +11,20 @@
 # 패치노트(이전 릴리스 대비 변경 사항)는 NOTOLAB_NOTES 에 줄 단위로 준다.
 # 수강생용 발행에는 필수다. 빠지면 무엇이 바뀌었는지 릴리스만 보고 알 수 없다.
 # 작성 규칙 (자세한 것은 AGENTS.md의 Release Notes):
-#   - 패키지 목록 파일 이름(adv, PEFT, sLLM)을 과정 이름으로 쓰지 않는다. PyTorch 세 과정은 "파인튜닝 과정".
+#   - 패키지 목록 파일 이름(adv, PEFT, sLLM, aieng)을 과정 이름으로 쓰지 않는다.
+#     adv, PEFT, sLLM은 "파인튜닝 과정", aieng은 "AI Engineer Track 전문가 세션"으로 쓴다.
 #   - 실제로 바뀐 것만 쓴다. 그대로인 것, 변경이 아닌 설치 안내는 넣지 않는다.
 #   NOTOLAB_NOTES="파인튜닝 과정: torch 2.14.0 / vLLM 0.33.0으로 올림
 #   hf_transfer 제거" bash release.sh 2026-11.2
 #
-# 전제: locks/ 디렉터리에 GPU 컨테이너에서 **검증을 마친** lock 4개가 있어야 한다.
+# 전제: locks/ 디렉터리에 GPU 컨테이너에서 **검증을 마친** 과정별 lock이 있어야 한다.
 #       여기서 lock을 새로 만들지 않는다. 검증하지 않은 lock을 배포하면
 #       버전 고정의 의미가 사라지기 때문이다. 만드는 방법은 AGENTS.md의 Producing Locks 참고.
 #
 # 만들어지는 것
 #   - 태그 <버전> (현재 origin/main 커밋)
-#   - 릴리스 에셋: setup_*.sh 4개(NOTOLAB_REF에 태그가 박힌 사본)
-#                  + requirements_*.txt 4개 + requirements-lock-*.txt 4개
+#   - 릴리스 에셋: setup_*.sh 5개(NOTOLAB_REF에 태그가 박힌 사본)
+#                  + requirements_*.txt 5개 + requirements-lock-*.txt 5개
 set -e
 
 TAG="${1:-}"
@@ -77,9 +78,9 @@ fi
 
 REPO="NotoriousH2/notolab_requirements_txt"
 LOCKDIR="${LOCKDIR:-locks}"
-SCRIPTS="setup_adv.sh setup_peft.sh setup_sllm.sh setup_agent.sh"
-MANIFESTS="requirements_adv.txt requirements_PEFT.txt requirements_sLLM.txt requirements_agent.txt"
-VARIANTS="adv PEFT sLLM agent"
+SCRIPTS="setup_adv.sh setup_peft.sh setup_sllm.sh setup_aieng.sh setup_agent.sh"
+MANIFESTS="requirements_adv.txt requirements_PEFT.txt requirements_sLLM.txt requirements_aieng.txt requirements_agent.txt"
+VARIANTS="adv PEFT sLLM aieng agent"
 
 # manifest에 적힌 패키지가 lock에 전부 들어있고 == 핀이 일치하는지 확인한다.
 # manifest를 고치고 lock을 다시 뽑지 않은 채 배포하는 사고를 막는 장치다.
@@ -155,7 +156,7 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
     exit 1
 fi
 
-# lock 4개가 있고 manifest와 어긋나지 않는지 확인
+# lock이 과정마다 있고 manifest와 어긋나지 않는지 확인
 echo "lock 검사"
 FAIL=0
 for v in $VARIANTS; do
@@ -164,6 +165,7 @@ for v in $VARIANTS; do
         adv)   manifest="requirements_adv.txt" ;;
         PEFT)  manifest="requirements_PEFT.txt" ;;
         sLLM)  manifest="requirements_sLLM.txt" ;;
+        aieng) manifest="requirements_aieng.txt" ;;
         agent) manifest="requirements_agent.txt" ;;
     esac
     if [ ! -f "$lock" ]; then
@@ -203,6 +205,7 @@ $COURSES_SECTION$NOTES_SECTION
 bash setup_adv.sh        # LLM 파인튜닝 마스터, 주요 예제로 배우는 LLM 응용 기술
 bash setup_peft.sh       # LLM 파인튜닝 마스터, 생성형 AI 기초부터 SFT, PEFT까지
 bash setup_sllm.sh       # LLM 파인튜닝 마스터, sLLM 기반의 어플리케이션 만들기
+bash setup_aieng.sh      # AI Engineer Track 전문가 세션
 bash setup_agent.sh      # LLM 마스터, LangGraph와 MCP로 AI Agent 개발하기
 \`\`\`
 
@@ -213,10 +216,11 @@ bash setup_agent.sh      # LLM 마스터, LangGraph와 MCP로 AI Agent 개발하
 - 최신 버전: 저장소 \`main\`의 스크립트 사용
 - lock 설치 실패: \`NOTOLAB_LOCK=0 bash setup_sllm.sh\`로 의존성을 다시 해석
 - 다른 버전: \`NOTOLAB_REF=<버전> bash setup_sllm.sh\`" \
-    "$OUT"/setup_adv.sh "$OUT"/setup_peft.sh "$OUT"/setup_sllm.sh "$OUT"/setup_agent.sh \
+    "$OUT"/setup_adv.sh "$OUT"/setup_peft.sh "$OUT"/setup_sllm.sh "$OUT"/setup_aieng.sh "$OUT"/setup_agent.sh \
     $MANIFESTS \
     "$LOCKDIR"/requirements-lock-adv.txt "$LOCKDIR"/requirements-lock-PEFT.txt \
-    "$LOCKDIR"/requirements-lock-sLLM.txt "$LOCKDIR"/requirements-lock-agent.txt
+    "$LOCKDIR"/requirements-lock-sLLM.txt "$LOCKDIR"/requirements-lock-aieng.txt \
+    "$LOCKDIR"/requirements-lock-agent.txt
 
 # 업로드 누락은 404 -> compile 폴백으로 조용히 넘어가므로 반드시 확인한다
 echo
